@@ -29,6 +29,15 @@
       "type": "string",
       "configurable": false
     },
+    "name": {
+      "type": "string"
+    },
+    "googleSub": {
+      "type": "string",
+      "unique": true,
+      "private": true,
+      "searchable": false
+    },
     "password": {
       "type": "password",
       "minLength": 6,

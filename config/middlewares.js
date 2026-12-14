@@ -1,3 +1,5 @@
+const { isAllowedOrigin } = require('../src/utils/allowed-origins');
+
 module.exports = [
   'strapi::logger',
   'strapi::errors',
@@ -20,21 +22,7 @@ module.exports = [
        // Access-Control-Allow-Origin).
       origin: (ctx) => {
         const requestOrigin = ctx.request.header.origin;
-        if (!requestOrigin) return '';
-        const allowed = [
-          'http://localhost:1337',
-          'http://localhost:5173',
-          'https://justworship.uk',
-          'https://pre.justworship.uk',
-        ];
-        const lanRegex = [
-          /^http:\/\/192\.168\.\d+\.\d+:5173$/,
-          /^http:\/\/10\.\d+\.\d+\.\d+:5173$/,
-          /^http:\/\/172\.(1[6-9]|2\d|3[01])\.\d+\.\d+:5173$/,
-        ];
-        if (allowed.includes(requestOrigin)) return requestOrigin;
-        if (lanRegex.some((re) => re.test(requestOrigin))) return requestOrigin;
-        return '';
+        return isAllowedOrigin(requestOrigin) ? requestOrigin : '';
       },
     }
   },

@@ -981,6 +981,7 @@ export interface PluginUsersPermissionsUser extends Schema.CollectionType {
       Attribute.SetMinMaxLength<{
         minLength: 6;
       }>;
+    googleSub: Attribute.String & Attribute.Private & Attribute.Unique;
     guestBands: Attribute.Relation<
       'plugin::users-permissions.user',
       'manyToMany',
@@ -991,6 +992,7 @@ export interface PluginUsersPermissionsUser extends Schema.CollectionType {
       'oneToMany',
       'api::band.band'
     >;
+    name: Attribute.String;
     password: Attribute.Password &
       Attribute.Private &
       Attribute.SetMinMaxLength<{

@@ -124,19 +124,21 @@ module.exports = createCoreController('api::band.band', ({ strapi }) => ({
     return { data: { id: updated.id, audioHostUserId: updated.audioHostUserId ?? null } };
   },
 
-  // Склад гурту — id, нік і роль. Потрібен фронту, щоб дати вибір,
-  // чиї примітки я зараз бачу й редагую (режим приміток). Свідомо не віддаємо
-  // нічого зайвого: примітки адресуються по `username`.
+  // Склад гурту — id, ключ, ім'я і роль. Потрібен фронту, щоб дати вибір,
+  // чиї примітки я зараз бачу й редагую, і показати ім'я замість ключа.
+  // Свідомо не віддаємо нічого зайвого: примітки адресуються по `username`
+  // (ключ, ADR-0020), на екрані — `name` з Google.
   async bandMembers(ctx) {
     const band = await strapi.entityService.findOne(
       'api::band.band',
       ctx.state.bandId,
-      { populate: { users: { fields: ['id', 'username'] }, ...ROLE_POPULATE } }
+      { populate: { users: { fields: ['id', 'username', 'name'] }, ...ROLE_POPULATE } }
     );
 
+    const label = (member) => member.name || member.username || '';
     const members = (band?.users ?? [])
-      .map(({ id, username }) => ({ id, username, role: roleOf(band, id) }))
-      .sort((a, b) => (a.username ?? '').localeCompare(b.username ?? ''));
+      .map(({ id, username, name }) => ({ id, username, name: name ?? null, role: roleOf(band, id) }))
+      .sort((a, b) => label(a).localeCompare(label(b)));
 
     return { data: members };
   },
