@@ -53,6 +53,13 @@ module.exports = {
    * run jobs, or perform some special logic.
    */
   async bootstrap({ strapi }) {
+    // Перевірка живості для зовнішнього пінгера (JUS-31): корінь `/healthz`, як
+    // у collab, а не `/api/healthz` — тому маршрут тут, а не в `routes/`.
+    // Вбудований `/_health` Strapi бази не торкається.
+    strapi.server.routes([
+      { method: 'GET', path: '/healthz', handler: 'api::health.health.check', config: { auth: false } },
+    ]);
+
     // Ensure custom actions are permitted for the Authenticated role so the
     // feature works out of the box without manual admin toggles.
     const role = await strapi
