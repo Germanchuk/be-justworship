@@ -1,5 +1,5 @@
 {
-  "name": "my-strapi-project",
+  "name": "be-justworship",
   "private": true,
   "version": "0.1.0",
   "description": "A Strapi application",
@@ -16,17 +16,14 @@
     "@strapi/plugin-i18n": "4.26.0",
     "@strapi/plugin-users-permissions": "4.26.0",
     "@strapi/strapi": "4.26.0",
-    "better-sqlite3": "8.6.0",
-    "cheerio": "^1.0.0",
     "pg": "^8.13.0",
-    "puppeteer": "^23.1.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
     "react-router-dom": "5.3.4",
     "styled-components": "5.3.3"
   },
   "author": {
-    "name": "A Strapi developer"
+    "name": "Germanchuk"
   },
   "strapi": {
     "uuid": "f05d94b0-af33-4158-914e-47b7d30dfcf9"
