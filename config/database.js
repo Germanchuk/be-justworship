@@ -1,4 +1,3 @@
-const path = require('path');
 // Remap remote DB to localcost:
 // cloudflared access tcp --hostname predb.justworship.uk --url 127.0.0.1:5432
 module.exports = ({ env }) => {
@@ -16,12 +15,6 @@ module.exports = ({ env }) => {
         ssl: env.bool('DATABASE_SSL', true)
       },
       pool: { min: env.int('DATABASE_POOL_MIN', 2), max: env.int('DATABASE_POOL_MAX', 10) },
-    },
-    sqlite: {
-      connection: {
-        filename: path.join(__dirname, '..', env('DATABASE_FILENAME', '.tmp/data.db')),
-      },
-      useNullAsDefault: true,
     },
   };
 

@@ -1,14 +1,6 @@
 module.exports = {
   routes: [
     {
-      method: "POST",
-      path: "/bands/:bandId/parseHolychords",
-      handler: "song.parseHolychords",
-      config: {
-        policies: ["global::is-authenticated", "global::has-band-access"],
-      },
-    },
-    {
       method: "GET",
       path: "/bands/:bandId/songs",
       handler: "song.bandSongs",

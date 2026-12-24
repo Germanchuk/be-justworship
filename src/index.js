@@ -24,7 +24,6 @@ const PUBLIC_AUTHENTICATED_ACTIONS = [
   'api::song.song.copySong',
   // Пошук пісні по всіх гуртах юзера.
   'api::song.song.searchMySongs',
-  'api::song.song.parseHolychords',
   // Списки служінь гурту.
   'api::list.list.bandLists',
   'api::list.list.findMyLists',

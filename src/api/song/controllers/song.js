@@ -12,29 +12,6 @@ const {
 } = require("../../band/utils/soft-delete");
 
 module.exports = createCoreController("api::song.song", ({ strapi }) => ({
-  async parseHolychords(ctx) {
-    try {
-      // @ts-ignore-next-line
-      const { data } = ctx.request.body;
-      const bandId = ctx.state.bandId;
-
-      const parsedSong = await strapi
-        .service("api::song.1-custom")
-        .scrapeHolychords(data.url);
-
-      console.log("parsedSong", parsedSong);
-
-      return await strapi.entityService.create("api::song.song", {
-        data: {
-          ...parsedSong,
-          owner: bandId
-        },
-      });
-
-    } catch (e) {
-      console.log(e);
-    }
-  },
   async bandSongs(ctx) {
     const bandId = ctx.state.bandId;
 
