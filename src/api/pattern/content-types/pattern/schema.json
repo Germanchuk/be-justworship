@@ -1,0 +1,38 @@
+{
+  "kind": "collectionType",
+  "collectionName": "patterns",
+  "info": {
+    "singularName": "pattern",
+    "pluralName": "patterns",
+    "displayName": "Pattern",
+    "description": "Патерн користувача: ритм на один чи кілька тактів"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "name": {
+      "type": "string",
+      "required": true,
+      "maxLength": 40
+    },
+    "instrument": {
+      "type": "string",
+      "required": true
+    },
+    "timeSignature": {
+      "type": "string",
+      "required": true
+    },
+    "bars": {
+      "type": "json",
+      "required": true
+    }
+  }
+}

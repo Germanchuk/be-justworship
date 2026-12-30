@@ -477,6 +477,48 @@ export interface ApiListList extends Schema.CollectionType {
   };
 }
 
+export interface ApiPatternPattern extends Schema.CollectionType {
+  collectionName: 'patterns';
+  info: {
+    description: '\u041F\u0430\u0442\u0435\u0440\u043D \u043A\u043E\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430: \u0440\u0438\u0442\u043C \u043D\u0430 \u043E\u0434\u0438\u043D \u0447\u0438 \u043A\u0456\u043B\u044C\u043A\u0430 \u0442\u0430\u043A\u0442\u0456\u0432';
+    displayName: 'Pattern';
+    pluralName: 'patterns';
+    singularName: 'pattern';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    bars: Attribute.JSON & Attribute.Required;
+    createdAt: Attribute.DateTime;
+    createdBy: Attribute.Relation<
+      'api::pattern.pattern',
+      'oneToOne',
+      'admin::user'
+    > &
+      Attribute.Private;
+    instrument: Attribute.String & Attribute.Required;
+    name: Attribute.String &
+      Attribute.Required &
+      Attribute.SetMinMaxLength<{
+        maxLength: 40;
+      }>;
+    owner: Attribute.Relation<
+      'api::pattern.pattern',
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    timeSignature: Attribute.String & Attribute.Required;
+    updatedAt: Attribute.DateTime;
+    updatedBy: Attribute.Relation<
+      'api::pattern.pattern',
+      'oneToOne',
+      'admin::user'
+    > &
+      Attribute.Private;
+  };
+}
+
 export interface ApiSongCollabStateSongCollabState
   extends Schema.CollectionType {
   collectionName: 'song_collab_states';
@@ -1034,6 +1076,7 @@ declare module '@strapi/types' {
       'api::band.band': ApiBandBand;
       'api::church.church': ApiChurchChurch;
       'api::list.list': ApiListList;
+      'api::pattern.pattern': ApiPatternPattern;
       'api::song-collab-state.song-collab-state': ApiSongCollabStateSongCollabState;
       'api::song.song': ApiSongSong;
       'plugin::content-releases.release': PluginContentReleasesRelease;
