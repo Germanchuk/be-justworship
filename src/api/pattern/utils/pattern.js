@@ -9,7 +9,7 @@
  */
 
 /** Новий інструмент — новий рядок тут і правило в застосунку (`Patterns/domain/instruments.ts`). */
-const INSTRUMENTS = ['cajon'];
+const INSTRUMENTS = ['cajon', 'guitar'];
 const NAME_MAX = 40;
 const BARS_MAX = 16;
 const NOTES_MAX = 512;

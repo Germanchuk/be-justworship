@@ -18,6 +18,11 @@ test('патерн: назва без пробілів по краях, зайв
   assert.deepEqual(value, { name: 'Бочка 4', instrument: 'cajon', timeSignature: '4/4', bars: [{ notes: [note()] }] });
 });
 
+test('патерн гітари: струни й удари — ті самі ноти, інша лише назва інструмента', () => {
+  const guitar = pattern({ instrument: 'guitar', bars: [{ notes: [note({ line: 4 }), note({ time: 96, line: 6 })] }] });
+  assert.equal(parsePattern(guitar).value.instrument, 'guitar');
+});
+
 test('патерн: порожній такт серед кількох — можна, усі порожні — ні', () => {
   assert.ok(parsePattern(pattern({ bars: [{ notes: [note()] }, { notes: [] }] })).value);
   assert.ok(parsePattern(pattern({ bars: [{ notes: [] }] })).error);
