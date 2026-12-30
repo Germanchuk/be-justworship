@@ -33,6 +33,11 @@ const PUBLIC_AUTHENTICATED_ACTIONS = [
   'api::list.list.customDelete',
   // Режим зібрання — список разом із вмістом усіх його пісень.
   'api::list.list.gathering',
+  // Бібліотека патернів користувача.
+  'api::pattern.pattern.myPatterns',
+  'api::pattern.pattern.createPattern',
+  'api::pattern.pattern.renamePattern',
+  'api::pattern.pattern.deletePattern',
 ];
 
 module.exports = {
