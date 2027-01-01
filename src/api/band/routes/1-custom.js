@@ -22,8 +22,7 @@ module.exports = {
       },
     },
     {
-      // Видалення гурту (насправді — архівація, див. контролер). Єдина дія,
-      // закрита роллю: лише лідер.
+      // Видалення гурту (насправді — архівація, див. контролер) — лише лідер.
       // Шлях не `DELETE /bands/:bandId` — це core-роут `band.delete`, а
       // порядок реєстрації роутів між файлами Strapi не гарантує.
       method: "PUT",
@@ -50,6 +49,28 @@ module.exports = {
       method: "GET",
       path: "/bands/:bandId/members",
       handler: "band.bandMembers",
+      config: {
+        policies: ["global::is-authenticated", "global::has-band-access"],
+      },
+    },
+    {
+      // Прибрати людину з гурту — лише лідер.
+      method: "DELETE",
+      path: "/bands/:bandId/members/:userId",
+      handler: "band.removeMember",
+      config: {
+        policies: [
+          "global::is-authenticated",
+          "global::has-band-access",
+          "api::band.is-band-leader",
+        ],
+      },
+    },
+    {
+      // Вийти з гурту самому.
+      method: "POST",
+      path: "/bands/:bandId/leave",
+      handler: "band.leaveBand",
       config: {
         policies: ["global::is-authenticated", "global::has-band-access"],
       },

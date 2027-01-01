@@ -1,0 +1,41 @@
+{
+  "kind": "collectionType",
+  "collectionName": "band_invites",
+  "info": {
+    "singularName": "band-invite",
+    "pluralName": "band-invites",
+    "displayName": "Band invite",
+    "description": "Запрошений у гурт, який ще не зареєструвався"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "band": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::band.band"
+    },
+    "key": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "name": {
+      "type": "string",
+      "required": true,
+      "maxLength": 60
+    },
+    "email": {
+      "type": "string",
+      "private": true
+    },
+    "token": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "private": true
+    }
+  }
+}

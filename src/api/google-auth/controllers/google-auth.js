@@ -2,8 +2,9 @@
 
 const { errors } = require('@strapi/utils');
 const { isAllowedOrigin } = require('../../../utils/allowed-origins');
+const { fail, run } = require('../../../utils/code-error');
 
-const { ApplicationError, UnauthorizedError, ValidationError } = errors;
+const { UnauthorizedError, ValidationError } = errors;
 
 // Google повернув людину на вхід, якого сервер уже не памʼятає.
 const EXPIRED_PAGE = `<!doctype html><html lang="uk"><head><meta charset="utf-8">
@@ -11,24 +12,6 @@ const EXPIRED_PAGE = `<!doctype html><html lang="uk"><head><meta charset="utf-8"
 <body style="font-family: sans-serif; padding: 2rem; text-align: center">
 <p>Вхід застарів. Поверніться в Just Worship і натисніть «Увійти через Google» ще раз.</p>
 </body></html>`;
-
-/**
- * Помилки сервісу з кодом ідуть до PWA в `details.code` (`ACC-29`, `ACC-30`).
- * Завжди ApplicationError (400): ForbiddenError з контролера Strapi замінює
- * голим 403 і губить код.
- */
-const fail = (code) => {
-  throw new ApplicationError(code, { code });
-};
-
-async function run(fn) {
-  try {
-    return await fn();
-  } catch (err) {
-    if (!err?.code) throw err;
-    return fail(err.code);
-  }
-}
 
 module.exports = ({ strapi }) => {
   const service = () => strapi.service('api::google-auth.google-auth');
@@ -75,7 +58,8 @@ module.exports = ({ strapi }) => {
     },
 
     async register(ctx) {
-      ctx.body = await run(() => service().register({ ticket: body(ctx).ticket }));
+      const { ticket, invite } = body(ctx);
+      ctx.body = await run(() => service().register({ ticket, invite }));
     },
 
     async link(ctx) {

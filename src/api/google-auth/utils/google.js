@@ -62,6 +62,7 @@ function identityFromIdToken(idToken, { clientId, nonce, now = Date.now() }) {
     sub: payload.sub,
     name: String(payload.name || payload.given_name || '').trim(),
     email: String(payload.email || '').toLowerCase(),
+    emailVerified: payload.email_verified === true,
   };
 }
 

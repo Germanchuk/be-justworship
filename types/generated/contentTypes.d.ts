@@ -362,6 +362,51 @@ export interface AdminUser extends Schema.CollectionType {
   };
 }
 
+export interface ApiBandInviteBandInvite extends Schema.CollectionType {
+  collectionName: 'band_invites';
+  info: {
+    description: '\u0417\u0430\u043F\u0440\u043E\u0448\u0435\u043D\u0438\u0439 \u0443 \u0433\u0443\u0440\u0442, \u044F\u043A\u0438\u0439 \u0449\u0435 \u043D\u0435 \u0437\u0430\u0440\u0435\u0454\u0441\u0442\u0440\u0443\u0432\u0430\u0432\u0441\u044F';
+    displayName: 'Band invite';
+    pluralName: 'band-invites';
+    singularName: 'band-invite';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    band: Attribute.Relation<
+      'api::band-invite.band-invite',
+      'manyToOne',
+      'api::band.band'
+    >;
+    createdAt: Attribute.DateTime;
+    createdBy: Attribute.Relation<
+      'api::band-invite.band-invite',
+      'oneToOne',
+      'admin::user'
+    > &
+      Attribute.Private;
+    email: Attribute.String & Attribute.Private;
+    key: Attribute.String & Attribute.Required & Attribute.Unique;
+    name: Attribute.String &
+      Attribute.Required &
+      Attribute.SetMinMaxLength<{
+        maxLength: 60;
+      }>;
+    token: Attribute.String &
+      Attribute.Required &
+      Attribute.Private &
+      Attribute.Unique;
+    updatedAt: Attribute.DateTime;
+    updatedBy: Attribute.Relation<
+      'api::band-invite.band-invite',
+      'oneToOne',
+      'admin::user'
+    > &
+      Attribute.Private;
+  };
+}
+
 export interface ApiBandBand extends Schema.CollectionType {
   collectionName: 'bands';
   info: {
@@ -1023,6 +1068,8 @@ export interface PluginUsersPermissionsUser extends Schema.CollectionType {
       Attribute.SetMinMaxLength<{
         minLength: 6;
       }>;
+    formerKeys: Attribute.JSON;
+    googleEmail: Attribute.String & Attribute.Private;
     googleSub: Attribute.String & Attribute.Private & Attribute.Unique;
     guestBands: Attribute.Relation<
       'plugin::users-permissions.user',
@@ -1073,6 +1120,7 @@ declare module '@strapi/types' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::band-invite.band-invite': ApiBandInviteBandInvite;
       'api::band.band': ApiBandBand;
       'api::church.church': ApiChurchChurch;
       'api::list.list': ApiListList;
