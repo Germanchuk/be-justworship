@@ -33,6 +33,12 @@
       "target": "plugin::users-permissions.user",
       "inversedBy": "ledBands"
     },
+    "admins": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "plugin::users-permissions.user",
+      "inversedBy": "adminBands"
+    },
     "guests": {
       "type": "relation",
       "relation": "manyToMany",
