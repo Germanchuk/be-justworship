@@ -53,7 +53,26 @@ const readPoints = (list) =>
     (point) => point.__component !== SONG_POINT || point.song != null
   );
 
+/** Те, чим володіє екран списку; `band` із тіла перекинув би список в інший гурт. */
+const LIST_FIELDS = ['date', 'title', 'points'];
+const listFields = (data) =>
+  Object.fromEntries(Object.entries(data ?? {}).filter(([field]) => LIST_FIELDS.includes(field)));
+
+/**
+ * Id пісень у пунктах, що прийшли від клієнта, без повторів (реприза). Клієнт
+ * шле самий id; `null` — хоч один пункт посилається на пісню інакше
+ * (`{ connect: … }`), і перевірити його неможливо.
+ */
+const songIdsOf = (points) => {
+  const ids = (points ?? [])
+    .filter((point) => point?.__component === SONG_POINT && point.song != null)
+    .map((point) => (typeof point.song === 'object' ? NaN : Number(point.song)));
+  return ids.every(Number.isInteger) ? [...new Set(ids)] : null;
+};
+
 module.exports = {
+  listFields,
+  songIdsOf,
   POINT_POPULATE,
   SONG_POINT,
   readPoints,

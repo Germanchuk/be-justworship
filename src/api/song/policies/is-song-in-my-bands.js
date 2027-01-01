@@ -15,7 +15,9 @@ module.exports = async (ctx, config, { strapi }) => {
   }
 
   const song = await strapi.entityService.findOne("api::song.song", songId, {
-    populate: [...(ctx.request?.query?.populate ?? []), "owner"],
+    // `populate` із запиту сюди не пускаємо: через `owner` він діставав би
+    // людей гурту з хешами паролів і пісні всієї церкви (JUS-3).
+    populate: ["owner"],
   });
 
   const userBandIds = ctx.state.userBandIds ?? [];

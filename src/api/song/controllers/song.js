@@ -6,10 +6,13 @@
 
 const { createCoreController } = require("@strapi/strapi").factories;
 const generateUniqueName = require("../utils/uniqueNameGenerator");
-const {
-  ACTIVE_BAND_FILTER,
-  findActiveBandsOf,
-} = require("../../band/utils/soft-delete");
+const { findActiveBandsOf } = require("../../band/utils/soft-delete");
+
+// Лише власні поля пісні: `owner` чи `song_collab_state` у тілі запиту перенесли
+// б пісню в чужий гурт або забрали документ чужої (JUS-3).
+const SONG_FIELDS = ["name", "bpm", "key", "timeSignature", "slate"];
+const pickSongFields = (data) =>
+  Object.fromEntries(Object.entries(data ?? {}).filter(([field]) => SONG_FIELDS.includes(field)));
 
 module.exports = createCoreController("api::song.song", ({ strapi }) => ({
   async bandSongs(ctx) {
@@ -69,33 +72,6 @@ module.exports = createCoreController("api::song.song", ({ strapi }) => ({
       data: [...groups.values()].filter((group) => group.songs.length > 0),
     };
   },
-  async currentChurchSongs(ctx) {
-    const currentChurchId = ctx.state.currentChurchId;
-    const { name: songNameFilter, ...bandFilters } = ctx.query.filters || {};
-
-    bandFilters.church = currentChurchId;
-
-    // Отримуємо всі гурти, пов'язані з поточною церквою
-    const bands = await strapi.entityService.findMany('api::band.band', {
-      filters: { ...bandFilters, ...ACTIVE_BAND_FILTER },
-    });
-
-    // За допомогою Promise.all виконуємо паралельний запит для кожного гурту, щоб отримати пісні
-    const results = await Promise.all(
-      bands.map(async (band) => {
-        const songs = await strapi.entityService.findMany('api::song.song', {
-          filters: {
-            owner: band.id,
-            ...(songNameFilter ? { name: songNameFilter } : {}),
-          },
-        });
-        return { ...band, songs };
-      })
-    );
-
-    // При пошуку приховуємо гурти, в яких немає пісень, що відповідають запиту
-    return songNameFilter ? results.filter((band) => band.songs.length > 0) : results;
-  },
   async findOneBandSong(ctx) {
     const song = ctx.state.song;
 
@@ -109,7 +85,7 @@ module.exports = createCoreController("api::song.song", ({ strapi }) => ({
 
     const createdSong = await strapi.entityService.create('api::song.song', {
       data: {
-        ...songData,
+        ...pickSongFields(songData),
         owner: bandId,
         name
       },
@@ -122,10 +98,7 @@ module.exports = createCoreController("api::song.song", ({ strapi }) => ({
     const songData = ctx.request.body.data;
 
     const updatedSong = await strapi.entityService.update('api::song.song', song.id, {
-      data: {
-        ...songData
-      },
-      populate: ctx?.query?.populate ?? [],
+      data: pickSongFields(songData),
     });
 
     return { data: updatedSong };

@@ -1,9 +1,6 @@
 'use strict';
 
-/**
- * church router
- */
-
-const { createCoreRouter } = require('@strapi/strapi').factories;
-
-module.exports = createCoreRouter('api::church.church');
+// Маршрутів церкви немає свідомо (JUS-3): вона поки заготовка (`ACC-21`), а
+// через неї будь-хто, хто ввійшов, діставав пісні всіх її гуртів. Без маршруту
+// Strapi не пускає церкву й у `populate` інших відповідей.
+module.exports = { routes: [] };
