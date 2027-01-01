@@ -6,12 +6,33 @@
 
 const { createCoreController } = require('@strapi/strapi').factories;
 const { BAND_ROLES, ROLE_POPULATE, roleOf } = require('../utils/roles');
+const { fail } = require('../../../utils/code-error');
 const {
   ACTIVE_BAND_FILTER,
   findActiveBandsOf,
 } = require('../utils/soft-delete');
 
 const NAME_MAX_LENGTH = 60;
+
+const bandWithPeople = (strapi, bandId) =>
+  strapi.entityService.findOne('api::band.band', bandId, {
+    populate: { users: { fields: ['id'] }, ...ROLE_POPULATE },
+  });
+
+/**
+ * Людини більше немає в гурті: ні в складі, ні серед гостей, ні хостом звуку.
+ * Примітки, адресовані їй, у піснях лишаються (`NOTE-40`). `leader` — новий
+ * лідер; гостем він бути не може.
+ */
+const dropMember = (strapi, band, userId, leader) =>
+  strapi.entityService.update('api::band.band', band.id, {
+    data: {
+      users: { disconnect: [userId] },
+      guests: { disconnect: [userId, leader].filter(Boolean) },
+      ...(band.audioHostUserId === userId && { audioHostUserId: null }),
+      ...(leader && { leader }),
+    },
+  });
 
 module.exports = createCoreController('api::band.band', ({ strapi }) => ({
   // Пошук гуртів (екран «Приєднатись до гурту»). Перекриваємо core-find лише
@@ -127,19 +148,70 @@ module.exports = createCoreController('api::band.band', ({ strapi }) => ({
   // Склад гурту — id, ключ, ім'я і роль. Потрібен фронту, щоб дати вибір,
   // чиї примітки я зараз бачу й редагую, і показати ім'я замість ключа.
   // Свідомо не віддаємо нічого зайвого: примітки адресуються по `username`
-  // (ключ, ADR-0020), на екрані — `name` з Google.
+  // (ключ, ADR-0020), на екрані — `name` з Google. `formerKeys` — ключі, під
+  // якими людині лишали примітки, поки вона була запрошеною (ADR-0052).
+  //
+  // Запрошені — теж у складі (`invited`), бо їм уже адресують примітки. `id` у
+  // них відʼємний: серед користувачів такого немає, тож стара PWA, що не знає
+  // про запрошених, не зробить хостом звуку когось іншого.
   async bandMembers(ctx) {
     const band = await strapi.entityService.findOne(
       'api::band.band',
       ctx.state.bandId,
-      { populate: { users: { fields: ['id', 'username', 'name'] }, ...ROLE_POPULATE } }
+      { populate: { users: { fields: ['id', 'username', 'name', 'formerKeys'] }, ...ROLE_POPULATE } }
     );
+    const invites = await strapi.service('api::band-invite.band-invite').pendingOf(ctx.state.bandId);
 
     const label = (member) => member.name || member.username || '';
-    const members = (band?.users ?? [])
-      .map(({ id, username, name }) => ({ id, username, name: name ?? null, role: roleOf(band, id) }))
-      .sort((a, b) => label(a).localeCompare(label(b)));
+    const members = [
+      ...(band?.users ?? []).map(({ id, username, name, formerKeys }) => ({
+        id,
+        username,
+        name: name ?? null,
+        role: roleOf(band, id),
+        ...(formerKeys?.length && { formerKeys }),
+      })),
+      ...invites.map(({ id, key, name }) => ({
+        id: -id,
+        username: key,
+        name,
+        role: BAND_ROLES.MEMBER,
+        invited: true,
+      })),
+    ].sort((a, b) => label(a).localeCompare(label(b)));
 
     return { data: members };
+  },
+
+  // Лідер прибирає людину з гурту (`BAND-56`). Себе — ні: лідер виходить сам,
+  // передавши лідерство.
+  async removeMember(ctx) {
+    const userId = Number(ctx.params.userId);
+    const band = await bandWithPeople(strapi, ctx.state.bandId);
+
+    if (!band.users.some((user) => user.id === userId)) return fail('not-member');
+    if (userId === ctx.state.user.id) return fail('leader-stays');
+
+    await dropMember(strapi, band, userId);
+    return { data: { id: userId } };
+  },
+
+  // Вийти самому (`BAND-57`). Лідер називає наступного: гурт без лідера не міг
+  // би ні запрошувати, ні видалитись. Останній учасник не виходить — гурт
+  // лишився б нічий.
+  async leaveBand(ctx) {
+    const me = ctx.state.user.id;
+    const band = await bandWithPeople(strapi, ctx.state.bandId);
+
+    if (band.users.length < 2) return fail('last-member');
+
+    let leader;
+    if (roleOf(band, me) === BAND_ROLES.LEADER) {
+      leader = Number(ctx.request.body?.data?.newLeaderId);
+      if (leader === me || !band.users.some((user) => user.id === leader)) return fail('need-leader');
+    }
+
+    await dropMember(strapi, band, me, leader);
+    return { data: { id: band.id } };
   },
 }));

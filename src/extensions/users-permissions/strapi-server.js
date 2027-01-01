@@ -53,54 +53,15 @@ module.exports = (plugin) => {
       );
     };
 
-    plugin.controllers.user.updateMe = async (ctx) => {
-      try {
-        // Get the current authenticated user from the token
-        const user = ctx.state.user;
-  
-        if (!user) {
-          return ctx.badRequest('You must be authenticated to update your profile.');
-        }
-  
-        // Get the data to update from the request body
-        const updateData = ctx.request.body;
-  
-        // Define the fields that the user is allowed to update (for security)
-        const allowedFields = ['username', 'email']; // Customize as needed
-  
-        // Filter out only the fields that are allowed to be updated
-        const filteredData = Object.keys(updateData)
-          .filter(key => allowedFields.includes(key))
-          .reduce((obj, key) => {
-            obj[key] = updateData[key];
-            return obj;
-          }, {});
-  
-        if (Object.keys(filteredData).length === 0) {
-          return ctx.badRequest('No valid fields to update.');
-        }
-  
-        // Update the user in the database
-        const updatedUser = await strapi.entityService.update(
-          'plugin::users-permissions.user', user.id, {
-            data: filteredData,
-          }
-        );
-  
-        // Return the updated user data
-        return ctx.send(updatedUser);
-  
-      } catch (err) {
-        return ctx.badRequest('An error occurred while updating the user.', err);
-      }
-    };
+    // Маршрути, якими можна було б вписати себе в чужий гурт (`ACC-16`), —
+    // геть, хоч би які дозволи стояли в адмінці. `PUT /users/:id` Strapi
+    // виконує для БУДЬ-ЯКОГО акаунта, не лише свого: гурти, пошта, пароль.
+    // Реєстрація з полями приймає неперевірену пошту, а за поштою лідер додає
+    // людину в гурт (`BAND-53`); нові акаунти — лише з Google (`ACC-24`).
+    const CLOSED = ["user.create", "user.update", "user.destroy", "auth.register"];
+    const contentApi = plugin.routes["content-api"];
+    contentApi.routes = contentApi.routes.filter((route) => !CLOSED.includes(route.handler));
 
-    plugin.routes['content-api'].routes.push({
-        method: "PUT",
-        path: "/users/me",
-        handler: "user.updateMe"
-    })
-  
     return plugin;
   };
   

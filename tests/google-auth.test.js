@@ -32,7 +32,15 @@ test('ID-токен: особа з sub, ім’ям і поштою в нижн�
     sub: '1234567890',
     name: 'Herman German',
     email: 'herman@example.com',
+    emailVerified: false,
   });
+});
+
+test('ID-токен: пошта підтверджена лише тоді, коли так каже Google', () => {
+  const verified = (over) => identityFromIdToken(idToken(claims(over)), { clientId: CLIENT, nonce: 'n-1' }).emailVerified;
+  assert.equal(verified({ email_verified: true }), true);
+  assert.equal(verified({ email_verified: false }), false);
+  assert.equal(verified({ email_verified: 'yes' }), false);
 });
 
 test('ID-токен: без name — given_name', () => {

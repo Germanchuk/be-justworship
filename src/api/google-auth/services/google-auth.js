@@ -1,12 +1,13 @@
 'use strict';
 
-const crypto = require('crypto');
 const { sanitize } = require('@strapi/utils');
-const { createStore, codeError } = require('../utils/pending');
+const { codeError } = require('../../../utils/code-error');
+const { freshKey } = require('../../../utils/account-key');
+const { emailKey } = require('../../band-invite/utils/invite');
+const { createStore } = require('../utils/pending');
 const { googleConfig, authUrl, exchangeCode, identityFromIdToken } = require('../utils/google');
 
 const USER = 'plugin::users-permissions.user';
-const KEY_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const store = createStore();
 
 /**
@@ -17,6 +18,7 @@ const store = createStore();
  */
 module.exports = ({ strapi }) => {
   const users = () => strapi.query(USER);
+  const invites = () => strapi.service('api::band-invite.band-invite');
 
   const config = () => {
     const c = googleConfig();
@@ -29,24 +31,27 @@ module.exports = ({ strapi }) => {
     hasGoogle: Boolean(user.googleSub),
   });
 
-  /** Сесія застосунку; ім'я з Google оновлюється з кожним входом (`ACC-23`). */
-  const session = async (user, identity) => {
+  /** Що акаунт бере з Google: ім'я (`ACC-23`) і підтверджену пошту, за якою його впізнають запрошення. */
+  const fromGoogle = (identity, user) => ({
+    name: identity.name || user?.name,
+    googleEmail: (identity.emailVerified && emailKey(identity.email)) || user?.googleEmail,
+  });
+
+  /**
+   * Сесія застосунку. З кожним входом оновлюється взяте з Google, а людина
+   * займає місця, на які її запросили (`ACC-33`); `invite` — посилання.
+   */
+  const session = async (user, identity, invite) => {
     if (user.blocked) throw codeError('blocked');
-    const fresh = identity.name && identity.name !== user.name
-      ? await users().update({ where: { id: user.id }, data: { name: identity.name } })
-      : user;
+    await users().update({ where: { id: user.id }, data: fromGoogle(identity, user) });
+    const joined = await invites().absorb(user, await invites().matching({ token: invite, identity }));
+    const fresh = await users().findOne({ where: { id: user.id } });
     return {
       jwt: strapi.plugin('users-permissions').service('jwt').issue({ id: fresh.id }),
       user: await output(fresh),
+      // Гурт, у який щойно потрапили, — застосунок відкриє його одразу (`BAND-54`).
+      joinedBandId: joined[0] ?? null,
     };
-  };
-
-  /** Ключ нового акаунта: `u-` + 10 символів [a-z0-9]. */
-  const freshKey = async () => {
-    for (;;) {
-      const key = `u-${Array.from(crypto.randomBytes(10), (b) => KEY_ALPHABET[b % KEY_ALPHABET.length]).join('')}`;
-      if (!(await users().findOne({ where: { username: key } }))) return key;
-    }
   };
 
   return {
@@ -81,11 +86,15 @@ module.exports = ({ strapi }) => {
       return { ticket: store.issueTicket(identity), name: identity.name };
     },
 
-    /** «Я тут уперше» (`ACC-24`): новий акаунт без пароля. */
-    async register({ ticket }) {
+    /**
+     * «Я тут уперше» (`ACC-24`): новий акаунт без пароля. Запрошений отримує
+     * ключ свого запрошення — примітки, лишені йому до реєстрації, вже його
+     * (`ACC-33`, ADR-0052).
+     */
+    async register({ ticket, invite }) {
       const identity = store.takeTicket(ticket);
       const existing = await users().findOne({ where: { googleSub: identity.sub } });
-      if (existing) return session(existing, identity);
+      if (existing) return session(existing, identity, invite);
       if (!identity.email) throw codeError('no-email');
 
       const advanced = await strapi.store({ type: 'plugin', name: 'users-permissions', key: 'advanced' }).get();
@@ -93,19 +102,22 @@ module.exports = ({ strapi }) => {
         .query('plugin::users-permissions.role')
         .findOne({ where: { type: advanced.default_role } });
 
-      const user = await users().create({
-        data: {
-          username: await freshKey(),
-          email: identity.email,
-          name: identity.name,
-          googleSub: identity.sub,
-          provider: 'google',
-          confirmed: true,
-          blocked: false,
-          role: role.id,
-        },
+      return strapi.db.transaction(async () => {
+        const [invited] = await invites().matching({ token: invite, identity });
+        const user = await users().create({
+          data: {
+            ...fromGoogle(identity),
+            username: invited?.key ?? (await freshKey(strapi)),
+            email: identity.email,
+            googleSub: identity.sub,
+            provider: 'google',
+            confirmed: true,
+            blocked: false,
+            role: role.id,
+          },
+        });
+        return session(user, identity, invite);
       });
-      return session(user, identity);
     },
 
     /** Привʼязка Google до акаунта, у який людина вже ввійшла (`ACC-24`, `ACC-25`). */
@@ -114,11 +126,9 @@ module.exports = ({ strapi }) => {
       const owner = await users().findOne({ where: { googleSub: identity.sub } });
       if (owner && owner.id !== user.id) throw codeError('linked-elsewhere');
       if (user.googleSub && user.googleSub !== identity.sub) throw codeError('already-linked');
-      const updated = await users().update({
-        where: { id: user.id },
-        data: { googleSub: identity.sub, name: identity.name || user.name },
-      });
-      return { user: await output(updated) };
+      await users().update({ where: { id: user.id }, data: { googleSub: identity.sub, ...fromGoogle(identity, user) } });
+      await invites().absorb(user, await invites().matching({ identity }));
+      return { user: await output(await users().findOne({ where: { id: user.id } })) };
     },
   };
 };

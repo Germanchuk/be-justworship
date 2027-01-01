@@ -38,6 +38,14 @@
       "private": true,
       "searchable": false
     },
+    "googleEmail": {
+      "type": "string",
+      "private": true,
+      "searchable": false
+    },
+    "formerKeys": {
+      "type": "json"
+    },
     "password": {
       "type": "password",
       "minLength": 6,

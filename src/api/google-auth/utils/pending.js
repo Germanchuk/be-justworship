@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { codeError } = require('../../../utils/code-error');
 
 /**
  * Незавершені входи через Google (ADR-0021) — у памʼяті процесу. Перезапуск
@@ -21,13 +22,6 @@ const MAX_TRIES = 5;
 const random = (bytes) => crypto.randomBytes(bytes).toString('base64url');
 const hash = (value) => crypto.createHash('sha256').update(String(value)).digest();
 const sameHash = (value, expected) => crypto.timingSafeEqual(hash(value), expected);
-
-/** Помилка з кодом, який контролер віддає PWA в `details.code`. */
-function codeError(code) {
-  const err = new Error(code);
-  err.code = code;
-  return err;
-}
 
 function createStore({ now = () => Date.now() } = {}) {
   const logins = new Map();
@@ -96,4 +90,4 @@ function createStore({ now = () => Date.now() } = {}) {
   };
 }
 
-module.exports = { createStore, codeError, MAX_TRIES };
+module.exports = { createStore, MAX_TRIES };
