@@ -5,7 +5,7 @@
  */
 
 const { createCoreController } = require('@strapi/strapi').factories;
-const { BAND_ROLES, ROLE_POPULATE, roleOf } = require('../utils/roles');
+const { BAND_ROLES, ROLE_POPULATE, roleOf, canRemove } = require('../utils/roles');
 const { fail } = require('../../../utils/code-error');
 const {
   ACTIVE_BAND_FILTER,
@@ -20,14 +20,15 @@ const bandWithPeople = (strapi, bandId) =>
   });
 
 /**
- * Людини більше немає в гурті: ні в складі, ні серед гостей, ні хостом звуку.
- * Примітки, адресовані їй, у піснях лишаються (`NOTE-40`). `leader` — новий
- * лідер; гостем він бути не може.
+ * Людини більше немає в гурті: ні в складі, ні серед адмінів чи гостей, ні
+ * хостом звуку. Примітки, адресовані їй, у піснях лишаються (`NOTE-40`).
+ * `leader` — новий лідер; іншої ролі він не має.
  */
 const dropMember = (strapi, band, userId, leader) =>
   strapi.entityService.update('api::band.band', band.id, {
     data: {
       users: { disconnect: [userId] },
+      admins: { disconnect: [userId, leader].filter(Boolean) },
       guests: { disconnect: [userId, leader].filter(Boolean) },
       ...(band.audioHostUserId === userId && { audioHostUserId: null }),
       ...(leader && { leader }),
@@ -183,17 +184,36 @@ module.exports = createCoreController('api::band.band', ({ strapi }) => ({
     return { data: members };
   },
 
-  // Лідер прибирає людину з гурту (`BAND-56`). Себе — ні: лідер виходить сам,
-  // передавши лідерство.
+  // Лідер чи адмін прибирає людину з гурту (`BAND-56`). Лідера не прибирає
+  // ніхто, адміна — лише лідер; себе не прибирають, а виходять.
   async removeMember(ctx) {
     const userId = Number(ctx.params.userId);
     const band = await bandWithPeople(strapi, ctx.state.bandId);
 
     if (!band.users.some((user) => user.id === userId)) return fail('not-member');
-    if (userId === ctx.state.user.id) return fail('leader-stays');
+    if (userId === ctx.state.user.id) return fail('leave-instead');
+    if (!canRemove(roleOf(band, ctx.state.user.id), roleOf(band, userId))) return fail('leader-only');
 
     await dropMember(strapi, band, userId);
     return { data: { id: userId } };
+  },
+
+  // Лідер призначає чи знімає адміна (`BAND-63`). Гість, ставши адміном, уже не
+  // гість: роль у людини одна (`BAND-27`).
+  async setAdmin(ctx) {
+    const userId = Number(ctx.params.userId);
+    const admin = ctx.request.body?.data?.admin === true;
+    const band = await bandWithPeople(strapi, ctx.state.bandId);
+
+    if (!band.users.some((user) => user.id === userId)) return fail('not-member');
+    if (roleOf(band, userId) === BAND_ROLES.LEADER) return fail('leader-only');
+
+    await strapi.entityService.update('api::band.band', band.id, {
+      data: admin
+        ? { admins: { connect: [userId] }, guests: { disconnect: [userId] } }
+        : { admins: { disconnect: [userId] } },
+    });
+    return { data: { id: userId, admin } };
   },
 
   // Вийти самому (`BAND-57`). Лідер називає наступного: гурт без лідера не міг

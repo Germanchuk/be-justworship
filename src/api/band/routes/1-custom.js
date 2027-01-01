@@ -54,10 +54,23 @@ module.exports = {
       },
     },
     {
-      // Прибрати людину з гурту — лише лідер.
+      // Прибрати людину з гурту — лідер або адмін.
       method: "DELETE",
       path: "/bands/:bandId/members/:userId",
       handler: "band.removeMember",
+      config: {
+        policies: [
+          "global::is-authenticated",
+          "global::has-band-access",
+          "api::band.is-band-manager",
+        ],
+      },
+    },
+    {
+      // Призначити чи зняти адміна — лише лідер.
+      method: "PUT",
+      path: "/bands/:bandId/members/:userId/admin",
+      handler: "band.setAdmin",
       config: {
         policies: [
           "global::is-authenticated",

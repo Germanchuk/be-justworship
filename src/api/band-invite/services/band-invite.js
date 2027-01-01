@@ -49,7 +49,7 @@ module.exports = ({ strapi }) => {
     /** Запрошені гурту — для складу. */
     pendingOf: (bandId) => invites().findMany({ where: { band: { id: bandId } }, orderBy: { id: 'asc' } }),
 
-    /** Те саме з посиланнями — лише для лідера (`BAND-52`). */
+    /** Те саме з посиланнями — лише для лідера й адмінів (`BAND-52`). */
     async list(bandId) {
       return (await this.pendingOf(bandId)).map(viewOf);
     },

@@ -419,6 +419,11 @@ export interface ApiBandBand extends Schema.CollectionType {
     draftAndPublish: false;
   };
   attributes: {
+    admins: Attribute.Relation<
+      'api::band.band',
+      'manyToMany',
+      'plugin::users-permissions.user'
+    >;
     audioHostUserId: Attribute.Integer;
     church: Attribute.Relation<
       'api::band.band',
@@ -1043,6 +1048,11 @@ export interface PluginUsersPermissionsUser extends Schema.CollectionType {
     draftAndPublish: false;
   };
   attributes: {
+    adminBands: Attribute.Relation<
+      'plugin::users-permissions.user',
+      'manyToMany',
+      'api::band.band'
+    >;
     bands: Attribute.Relation<
       'plugin::users-permissions.user',
       'manyToMany',

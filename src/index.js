@@ -15,10 +15,12 @@ const PUBLIC_AUTHENTICATED_ACTIONS = [
   'api::band.band.createBand',
   // Видалення гурту = архівація (лише лідер, політика `is-band-leader`).
   'api::band.band.archiveBand',
-  // Склад гурту: прибрати людину (лише лідер), вийти самому.
+  // Склад гурту: прибрати людину (лідер, адмін), призначити адміна (лише
+  // лідер), вийти самому.
   'api::band.band.removeMember',
+  'api::band.band.setAdmin',
   'api::band.band.leaveBand',
-  // Запрошення в гурт (лише лідер) і згода на нього.
+  // Запрошення в гурт (лідер, адмін) і згода на нього.
   'api::band-invite.band-invite.listInvites',
   'api::band-invite.band-invite.createInvite',
   'api::band-invite.band-invite.cancelInvite',

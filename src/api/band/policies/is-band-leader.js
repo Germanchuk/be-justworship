@@ -5,8 +5,8 @@ const { ForbiddenError } = require('@strapi/utils').errors;
 const { ROLE_POPULATE, roleOf, BAND_ROLES } = require('../utils/roles');
 
 /**
- * Дії, закриті роллю: видалити гурт, запрошувати й прибирати людей може лише
- * його лідер (`BAND-31`).
+ * Дії лише для лідера: видалити гурт (`BAND-32`), призначити чи зняти адміна
+ * (`BAND-63`). Людей запрошує й прибирає ще й адмін — `is-band-manager`.
  *
  * Очікує `ctx.state.bandId` від `global::has-band-access` — тобто те, що юзер
  * узагалі учасник цього гурту, вже перевірено вище.
