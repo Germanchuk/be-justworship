@@ -10,7 +10,9 @@ module.exports = async (ctx, config, { strapi }) => {
 
   // Шукаємо пісню за її ID
   const song = await strapi.entityService.findOne("api::song.song", songId, {
-    populate: [...(ctx.request?.query?.populate ?? []), "owner"]
+    // `populate` із запиту сюди не пускаємо: через `owner` він діставав би
+    // людей гурту з хешами паролів і пісні всієї церкви (JUS-3).
+    populate: ["owner"],
   });
 
   // Якщо такої пісні немає, або вона не належить гурту з URL, повертаємо 404

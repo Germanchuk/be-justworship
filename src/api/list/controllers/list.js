@@ -9,7 +9,7 @@ const {
   ACTIVE_BAND_FILTER,
   findActiveBandIdsOf,
 } = require('../../band/utils/soft-delete');
-const { POINT_POPULATE, SONG_POINT, readPoints } = require('../utils/points');
+const { POINT_POPULATE, SONG_POINT, readPoints, listFields, songIdsOf } = require('../utils/points');
 
 /**
  * Список без дати не має сенсу: і на головному, і на сторінці гурту він
@@ -39,6 +39,19 @@ const titleError = (listData) => {
 // Валідації пунктів тут немає свідомо: типи, обов'язковість і довжину
 // перевіряє схема компонентів (`src/components/list/`). Дублювати її руками
 // означало б мати два описи одного правила.
+
+/** Пункт із чужою піснею віддав би її вміст разом зі списком (JUS-3). */
+const FOREIGN_SONG = 'У списку може бути лише пісня цього гурту.';
+
+async function hasForeignSong(strapi, points, bandId) {
+  const ids = songIdsOf(points);
+  if (ids === null) return true;
+  if (ids.length === 0) return false;
+  const own = await strapi.entityService.count('api::song.song', {
+    filters: { id: { $in: ids }, owner: bandId },
+  });
+  return own !== ids.length;
+}
 
 module.exports = createCoreController('api::list.list', ({ strapi }) => ({
   async bandLists(ctx) {
@@ -149,7 +162,7 @@ module.exports = createCoreController('api::list.list', ({ strapi }) => ({
 
   async customCreate(ctx) {
     const bandId = ctx.state.bandId;
-    const listData = ctx.request.body.data;
+    const listData = listFields(ctx.request.body.data);
 
     if (!listData?.date) {
       return ctx.badRequest(MISSING_DATE);
@@ -158,6 +171,10 @@ module.exports = createCoreController('api::list.list', ({ strapi }) => ({
     const badTitle = titleError(listData);
     if (badTitle) {
       return ctx.badRequest(badTitle);
+    }
+
+    if (await hasForeignSong(strapi, listData.points, ctx.state.bandId)) {
+      return ctx.badRequest(FOREIGN_SONG);
     }
 
     const createdList = await strapi.entityService.create('api::list.list', {
@@ -172,7 +189,7 @@ module.exports = createCoreController('api::list.list', ({ strapi }) => ({
   },
   async customUpdate(ctx) {
     const list = ctx.state.list;
-    const listData = ctx.request.body.data;
+    const listData = listFields(ctx.request.body.data);
 
     // Перевіряємо лише те, що прийшло: частковий апдейт без поля `date`
     // дату не чіпає, а от порожня дата в тілі — це саме те стирання, яке
@@ -184,6 +201,10 @@ module.exports = createCoreController('api::list.list', ({ strapi }) => ({
     const badTitle = titleError(listData);
     if (badTitle) {
       return ctx.badRequest(badTitle);
+    }
+
+    if (await hasForeignSong(strapi, listData.points, ctx.state.bandId)) {
+      return ctx.badRequest(FOREIGN_SONG);
     }
 
     const updatedList = await strapi.entityService.update('api::list.list', list.id, {

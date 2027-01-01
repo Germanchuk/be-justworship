@@ -20,14 +20,6 @@ module.exports = {
     },
     {
       method: "GET",
-      path: "/currentChurchSongs",
-      handler: "song.currentChurchSongs",
-      config: {
-        policies: ["global::is-authenticated", "global::has-current-church"],
-      },
-    },
-    {
-      method: "GET",
       path: "/bands/:bandId/songs/:songId",
       handler: "song.findOneBandSong",
       config: {
