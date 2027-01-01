@@ -29,5 +29,14 @@ module.exports = {
         policies: ['global::is-collab-service'],
       },
     },
+    {
+      method: 'GET',
+      path: '/internal/bands/:bandId/access-check',
+      handler: 'song-collab-state.bandAccessCheck',
+      config: {
+        auth: false,
+        policies: ['global::is-collab-service'],
+      },
+    },
   ],
 };

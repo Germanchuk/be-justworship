@@ -155,4 +155,25 @@ module.exports = createCoreController(UID, ({ strapi }) => ({
       user: { id: user.id, name: user.username },
     };
   },
+
+  // Кімната гурту `band:<id>` (команди звуку, спільний автоскрол): пускає того
+  // самого, кого й `global::has-band-access`.
+  async bandAccessCheck(ctx) {
+    const { bandId } = ctx.params;
+    const { userId } = ctx.query;
+
+    if (!userId) {
+      throw new ValidationError('userId query parameter is required');
+    }
+
+    const user = await strapi.entityService.findOne('plugin::users-permissions.user', userId);
+    if (!user) return { allowed: false, user: null };
+
+    const userBandIds = await findActiveBandIdsOf(strapi, user.id);
+
+    return {
+      allowed: userBandIds.some((id) => String(id) === String(bandId)),
+      user: { id: user.id, name: user.username },
+    };
+  },
 }));
